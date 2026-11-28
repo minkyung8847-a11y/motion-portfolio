@@ -1,139 +1,288 @@
-import React, { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { ArrowDown, Play, Plus, X, Download, Volume2, VolumeX, Pause, Maximize, Minimize } from 'lucide-react';
-import { projects, profile, type Project } from './data';
+import { projects, siteCopy, type Project } from './data';
 import './style.css';
 
 gsap.registerPlugin(ScrollTrigger);
-const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-const go = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: reduced() ? 'instant' : 'smooth' });
+type Asset = { video?: string; thumbnail?: string };
+type Manifest = Record<string, Asset>;
+type Panel = 'about' | 'contact' | null;
+const prefersReducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-function Logo() { return <span className="wordmark" aria-label="Motion portfolio">m<span className="logo-dot">.</span></span>; }
-
-function ProjectScene({ project, index, active, onPlay, onDetails, paused }: {
-  project: Project; index: number; active: boolean; paused: boolean;
-  onPlay: (p: Project) => void; onDetails: (p: Project) => void;
-}) {
-  const section = useRef<HTMLElement>(null);
-  const video = useRef<HTMLVideoElement>(null);
-  const [loaded, setLoaded] = useState(false);
-  const [failed, setFailed] = useState(false);
-  const [motionOff, setMotionOff] = useState(reduced);
-  useEffect(() => { const q = matchMedia('(prefers-reduced-motion: reduce)'); const update = () => setMotionOff(q.matches); q.addEventListener('change', update); return () => q.removeEventListener('change', update); }, []);
+function useReducedMotion() {
+  const [reduced, setReduced] = useState(prefersReducedMotion);
   useEffect(() => {
-    const observer = new IntersectionObserver(([entry]) => { if (entry.isIntersecting) setLoaded(true); }, { rootMargin: '150px' });
-    if (section.current) observer.observe(section.current);
-    return () => observer.disconnect();
+    const query = matchMedia('(prefers-reduced-motion: reduce)');
+    const update = () => setReduced(query.matches);
+    query.addEventListener('change', update);
+    return () => query.removeEventListener('change', update);
   }, []);
-  useEffect(() => {
-    const v = video.current;
-    const sync = () => { if (v && active && !paused && !document.hidden && !motionOff) v.play().catch(() => {}); else v?.pause(); };
-    sync(); document.addEventListener('visibilitychange', sync);
-    return () => { v?.pause(); document.removeEventListener('visibilitychange', sync); };
-  }, [active, loaded, paused, motionOff]);
-  return <section ref={section} className={`project project-${project.id}`} id={project.id} aria-label={`${project.title} 프로젝트`}>
-    <div className="scene-media">
-      <img src={project.poster} alt={project.id === 'node' ? '빛을 반사하는 실버 매듭 조형물' : '검은 공간 속 리듬을 표현한 실버 동심원'} loading="lazy" />
-      {loaded && !failed && <video ref={video} src={project.preview} muted loop playsInline preload="metadata" poster={project.poster} onError={() => setFailed(true)} aria-hidden="true" />}
-    </div>
-    <div className="scene-shade" />
-    <div className="project-top"><span>SELECTED WORK / {String(index + 1).padStart(2, '0')}</span><span>{project.category} — {project.year}</span></div>
-    <div className="project-copy"><span className="eyebrow">{project.tagline}</span><h2>{project.title}</h2><p>{project.description}</p><div className="project-actions"><button className="film-button" onClick={() => onPlay(project)}><Play size={14} fill="currentColor" /> PLAY FILM <span>{project.duration}</span></button><button className="text-button" onClick={() => onDetails(project)}>PROJECT DETAILS <Plus size={17} /></button></div></div>
-    <div className="project-bottom"><span>{project.tools.join(' / ')}</span><span>{String(index + 1).padStart(2, '0')} / {String(projects.length).padStart(2, '0')}</span></div>
-  </section>;
+  return reduced;
 }
 
-type Overlay = { type: 'works' } | { type: 'about' } | { type: 'film'; project: Project } | { type: 'details'; project: Project } | null;
-
-function FilmPlayer({ project, onClose }: { project: Project; onClose: () => void }) {
-  const video = useRef<HTMLVideoElement>(null);
-  const box = useRef<HTMLDivElement>(null);
-  const [playing, setPlaying] = useState(false);
-  const [volume, setVolume] = useState(0.7);
-  const [time, setTime] = useState(0);
-  const [duration, setDuration] = useState(0);
-  const [error, setError] = useState(false);
-  const [full, setFull] = useState(false);
-  const [cinema, setCinema] = useState(false);
-  const [fullError, setFullError] = useState('');
-  useEffect(() => { const v = video.current; if (v) { v.volume = 0.7; v.play().catch(() => setPlaying(false)); } const sync = () => setFull(!!document.fullscreenElement); document.addEventListener('fullscreenchange', sync); return () => { v?.pause(); document.removeEventListener('fullscreenchange', sync); }; }, []);
-  const toggle = () => { const v = video.current; if (v) { if (v.paused) v.play().catch(() => setError(true)); else v.pause(); } };
-  const fullscreen = async () => { if (cinema) { setCinema(false); setFull(false); return; } try { if (document.fullscreenElement) await document.exitFullscreen(); else if (box.current?.requestFullscreen) await box.current.requestFullscreen(); else { setCinema(true); setFull(true); } } catch { setCinema(true); setFull(true); setFullError(''); } };
-  const format = (value: number) => `${Math.floor(value / 60).toString().padStart(2, '0')}:${Math.floor(value % 60).toString().padStart(2, '0')}`;
-  return <div className={`film-shell${cinema ? ' cinema-mode' : ''}`} ref={box} onKeyDownCapture={e => { if (e.key === 'Escape' && cinema) { e.stopPropagation(); setCinema(false); setFull(false); } }}>
-    <div className="film-heading"><span>{project.title} <small> / FULL FILM</small></span><button aria-label="영상 닫기" onClick={onClose}><X /></button></div>
-    <div className="film-stage"><video ref={video} src={project.film} poster={project.poster} playsInline preload="metadata" onTimeUpdate={e => setTime(e.currentTarget.currentTime)} onLoadedMetadata={e => setDuration(e.currentTarget.duration)} onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={() => setPlaying(false)} onError={() => setError(true)} onClick={toggle} aria-label={`${project.title} 영상`} />{error && <p className="player-error" role="alert">영상을 불러오지 못했습니다. 파일 경로와 네트워크를 확인해 주세요.<button onClick={() => { setError(false); video.current?.load(); }}>다시 시도</button></p>}</div>
-    <div className="player-controls"><button onClick={toggle} aria-label={playing ? '일시정지' : '재생'}>{playing ? <Pause size={19} /> : <Play size={19} />}</button><span className="time">{format(time)} / {format(duration)}</span><input className="timeline" type="range" min="0" max={duration || 1} step="0.05" value={time} aria-label="영상 탐색" onChange={e => { if (video.current) video.current.currentTime = Number(e.target.value); }} /><button aria-label={volume ? '음소거' : '음소거 해제'} onClick={() => { const value = volume ? 0 : 0.7; setVolume(value); if (video.current) video.current.volume = value; }}>{volume ? <Volume2 size={19} /> : <VolumeX size={19} />}</button><input className="volume" type="range" min="0" max="1" step="0.01" value={volume} aria-label="음량" onChange={e => { const value = Number(e.target.value); setVolume(value); if (video.current) video.current.volume = value; }} /><button onClick={fullscreen} aria-label={full ? '전체 화면 종료' : '전체 화면'}>{full ? <Minimize size={19} /> : <Maximize size={19} />}</button></div>
-    <div className="film-caption"><span>EXPERIMENTAL FILM / DEMO CONTENT</span><span aria-live="polite">{fullError || 'SOUND ON FOR THE FULL EXPERIENCE'}</span></div>
-  </div>;
-}
-
-function OverlayView({ overlay, close }: { overlay: NonNullable<Overlay>; close: () => void }) {
-  const root = useRef<HTMLDivElement>(null);
+function useVideoManifest() {
+  const [manifest, setManifest] = useState<Manifest>({});
   useEffect(() => {
-    const previous = document.activeElement as HTMLElement | null;
-    const oldOverflow = document.body.style.overflow; document.body.style.overflow = 'hidden';
-    root.current?.querySelector<HTMLElement>('button, a, input')?.focus();
-    const key = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !document.fullscreenElement) close();
-      if (e.key === 'Tab') {
-        const items = Array.from(root.current?.querySelectorAll<HTMLElement>('button:not([disabled]), a[href], input') || []);
-        const first = items[0], last = items[items.length - 1];
-        if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last?.focus(); }
-        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first?.focus(); }
-      }
+    let alive = true;
+    const controller = new AbortController();
+    const refresh = async () => {
+      try {
+        const response = await fetch(`${import.meta.env.BASE_URL}video-manifest.json`, { cache: 'no-cache', signal: controller.signal });
+        if (!response.ok) return;
+        const value: Manifest = await response.json();
+        if (alive) setManifest(value);
+      } catch { /* Empty slots never show a media error. */ }
     };
-    document.addEventListener('keydown', key);
-    return () => { document.body.style.overflow = oldOverflow; document.removeEventListener('keydown', key); previous?.focus(); };
-  }, [close]);
-  return <div ref={root} className={`overlay overlay-${overlay.type}`} role="dialog" aria-modal="true" aria-label={overlay.type === 'works' ? '전체 작품' : overlay.type === 'about' ? '디자이너 소개' : overlay.project.title} onClick={e => { if (e.target === e.currentTarget) close(); }}>
-    {overlay.type === 'film' ? <FilmPlayer project={overlay.project} onClose={close} /> : <div className="panel"><div className="panel-top"><Logo /><button className="close-button" aria-label="닫기" onClick={close}><X size={26} /></button></div>
-      {overlay.type === 'works' ? <><span className="eyebrow">THE COLLECTION / {String(projects.length).padStart(2, '0')} PROJECTS</span><h2 className="panel-title">Selected works<span>.</span></h2><div className="work-list">{projects.map((p, i) => <button key={p.id} onClick={() => { close(); requestAnimationFrame(() => go(p.id)); }}><span className="work-no">{String(i + 1).padStart(2, '0')}</span><img src={p.poster} alt="" /><strong>{p.title}</strong><span className="work-category">{p.category}</span><span>{p.year}</span><Plus /></button>)}</div><p className="panel-note">A selection of experiments in motion, form and feeling.</p></> : overlay.type === 'about' ? <><span className="eyebrow">A LITTLE ABOUT ME</span><h2 className="panel-title">Ideas into<br />movement.</h2><div className="about-grid"><p className="about-statement">형태를 탐구하고,<br />움직임으로 이야기합니다.</p><div><h3>{profile.name}<br /><small>MOTION & VISUAL DESIGNER</small></h3><p>영상과 모션그래픽을 통해 새로운 시각적 경험을 만드는 디자이너입니다. 작은 움직임의 리듬부터 화면 전체의 인상까지, 명확한 의도와 섬세한 디테일을 고민합니다.</p><p>3D 모션, 비주얼 아이덴티티, 타이포그래피를 중심으로 아이디어를 감각적인 이미지로 연결합니다.</p><div className="about-skills">3D MOTION / ART DIRECTION<br />VISUAL IDENTITY / EDITING</div><a className="text-button" href={profile.resume} download>DOWNLOAD RÉSUMÉ <Download size={17} /></a></div></div></> : <><span className="eyebrow">PROJECT / {overlay.project.year}</span><h2 className="panel-title">{overlay.project.title}</h2><img className="detail-image" src={overlay.project.poster} alt={overlay.project.title + ' 메인 비주얼'} /><div className="detail-grid"><div><h3>{overlay.project.tagline}</h3><p>{overlay.project.concept}</p><p className="demo-note">{overlay.project.credits}</p></div><dl><dt>CATEGORY</dt><dd>{overlay.project.category}</dd><dt>ROLE</dt><dd>{overlay.project.role}</dd><dt>TOOLS</dt><dd>{overlay.project.tools.join(' / ')}</dd></dl></div></>}
-    </div>}
-  </div>;
+    void refresh();
+    const visible = () => { if (!document.hidden) void refresh(); };
+    document.addEventListener('visibilitychange', visible);
+    if (import.meta.hot) import.meta.hot.on('portfolio:media', refresh);
+    return () => {
+      alive = false; controller.abort();
+      document.removeEventListener('visibilitychange', visible);
+      if (import.meta.hot) import.meta.hot.off('portfolio:media', refresh);
+    };
+  }, []);
+  return manifest;
 }
 
-export default function App() {
-  const [overlay, setOverlay] = useState<Overlay>(null);
-  const [active, setActive] = useState('home');
-  const [showHint, setShowHint] = useState(true);
-  const [globalPaused, setGlobalPaused] = useState(false);
-  const previousFocus = useRef<HTMLElement | null>(null);
-  const openOverlay = React.useCallback((value: NonNullable<Overlay>) => { previousFocus.current = document.activeElement as HTMLElement; setOverlay(value); }, []);
-  const close = React.useCallback(() => { setOverlay(null); requestAnimationFrame(() => previousFocus.current?.focus()); }, []);
-  const drag = useRef<{ y: number; scroll: number; moved: boolean; id: number } | null>(null);
+function ProjectMedia({ project, asset, preview, detail, reduced }: {
+  project: Project; asset?: Asset; preview: boolean; detail: boolean; reduced: boolean;
+}) {
+  const video = useRef<HTMLVideoElement>(null);
+  const [videoFailed, setVideoFailed] = useState(false);
+  const [imageFailed, setImageFailed] = useState(false);
+  const [ready, setReady] = useState(false);
+  const thumbnail = project.thumbnail || asset?.thumbnail;
+  useEffect(() => { setVideoFailed(false); setReady(false); }, [asset?.video]);
+  useEffect(() => setImageFailed(false), [thumbnail]);
   useEffect(() => {
-    const sections = document.querySelectorAll<HTMLElement>('main > section');
-    const observer = new IntersectionObserver(entries => entries.forEach(e => { if (e.isIntersecting) setActive(e.target.id); }), { threshold: 0.55 });
-    sections.forEach(s => observer.observe(s));
-    const context = gsap.context(() => {
-      const media = gsap.matchMedia();
-      media.add('(prefers-reduced-motion: no-preference)', () => {
-        gsap.from('.hero-line > span', { yPercent: 110, duration: 1.25, stagger: 0.16, ease: 'power4.out', delay: 0.15 });
-        gsap.from('.hero-reveal', { opacity: 0, y: 12, duration: 0.9, stagger: 0.1, delay: 0.8 });
-        gsap.to('.hero-art', { yPercent: 18, scale: 1.12, ease: 'none', scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: 1 } });
-        gsap.utils.toArray<HTMLElement>('.project').forEach(section => {
-          gsap.fromTo(section.querySelector('.scene-media'), { scale: 0.94, yPercent: -7 }, { scale: 1.08, yPercent: 7, ease: 'none', scrollTrigger: { trigger: section, start: 'top bottom', end: 'bottom top', scrub: 1 } });
-          gsap.fromTo(section.querySelector('.project-copy'), { y: 65, opacity: 0 }, { y: 0, opacity: 1, duration: 1, ease: 'power3.out', scrollTrigger: { trigger: section, start: 'top 65%', toggleActions: 'play none none reverse' } });
-          gsap.to(section.querySelector('h2'), { y: -32, ease: 'none', scrollTrigger: { trigger: section, start: 'top top', end: 'bottom top', scrub: 1 } });
-        });
-      });
-    });
-    const scroll = () => setShowHint(window.scrollY < 150); window.addEventListener('scroll', scroll, { passive: true });
-    return () => { observer.disconnect(); context.revert(); window.removeEventListener('scroll', scroll); };
-  }, []);
-  const index = projects.findIndex(p => p.id === active);
+    const element = video.current;
+    const sync = () => {
+      if (!element) return;
+      element.muted = !detail; element.loop = !detail;
+      if (!document.hidden && (detail || (preview && !reduced))) void element.play().catch(() => {});
+      else element.pause();
+    };
+    sync(); document.addEventListener('visibilitychange', sync);
+    return () => { element?.pause(); document.removeEventListener('visibilitychange', sync); };
+  }, [preview, detail, reduced, asset?.video, videoFailed]);
   return <>
-    <a className="skip-link" href="#node" tabIndex={overlay ? -1 : undefined}>작품으로 바로가기</a>
-    <header inert={!!overlay} className="site-header"><button className="brand-button" aria-label="홈으로" onClick={() => go('home')}><Logo /></button><nav aria-label="주 메뉴"><button className={active === 'home' ? 'active' : ''} onClick={() => go('home')}>HOME</button><button onClick={() => openOverlay({ type: 'about' })}>ABOUT</button><button className={index >= 0 ? 'active' : ''} onClick={() => openOverlay({ type: 'works' })}>WORKS <sup>{String(projects.length).padStart(2, '0')}</sup></button><button className={active === 'contact' ? 'active' : ''} onClick={() => go('contact')}>CONTACT</button></nav><span className="header-note">INDEPENDENT DESIGNER<br /><span>AVAILABLE FOR OPPORTUNITIES</span></span></header>
-    <main inert={!!overlay} onPointerDown={e => { if (e.pointerType !== 'mouse' || e.button !== 0 || (e.target as HTMLElement).closest('button,a,input,video,[role="dialog"]')) return; drag.current = { y: e.clientY, scroll: window.scrollY, moved: false, id: e.pointerId }; e.currentTarget.setPointerCapture(e.pointerId); }} onPointerMove={e => { if (!drag.current || drag.current.id !== e.pointerId) return; const delta = drag.current.y - e.clientY; if (Math.abs(delta) > 6) { drag.current.moved = true; document.body.classList.add('dragging'); window.scrollTo({ top: drag.current.scroll + delta * 1.8, behavior: 'instant' }); } }} onPointerUp={e => { if (drag.current) { if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId); drag.current = null; document.body.classList.remove('dragging'); } }} onPointerCancel={() => { drag.current = null; document.body.classList.remove('dragging'); }}>
-      <section id="home" className="hero" aria-label="디자이너 소개"><div className="hero-art"><img src="/media/hero.jpg" alt="빛과 그림자가 교차하는 금속 조형물" fetchPriority="high" /></div><div className="hero-vignette" /><div className="hero-kicker hero-reveal"><span>PORTFOLIO — 2026</span><span>MOTION & VISUAL DESIGNER</span></div><div className="hero-title"><h1><span className="hero-line"><span>DESIGN IN</span></span><span className="hero-line second"><span>MOTION<span className="period">.</span></span></span></h1><div className="hero-description hero-reveal"><span>{profile.name} / {profile.location}</span><p>Turning ideas into movement.<br />Giving form to the unseen.</p></div></div><div className="hero-bottom hero-reveal"><button className="scroll-prompt" onClick={() => go(projects[0].id)}>SCROLL TO EXPLORE <ArrowDown size={18} className={showHint ? 'float' : ''} /></button><span className="hero-philosophy">형태를 넘어, 감각으로.<br /><span>움직임으로 새로운 관점을 만듭니다.</span></span><button className="showreel" onClick={() => openOverlay({ type: 'film', project: projects[0] })}><span className="play-circle"><Play size={15} fill="currentColor" /></span><span>PLAY SHOWREEL<small>SELECTED MOTION / 00:08</small></span></button></div></section>
-      {projects.map((p, i) => <ProjectScene key={p.id} project={p} index={i} active={active === p.id} paused={!!overlay || globalPaused} onPlay={project => openOverlay({ type: 'film', project })} onDetails={project => openOverlay({ type: 'details', project })} />)}
-      <section id="contact" className="contact"><div className="contact-top"><span>HAVE A PROJECT IN MIND?</span><span>LET’S MAKE IT MOVE.</span></div><h2>LET’S CREATE<br /><span>SOMETHING.</span></h2><div className="contact-grid"><p>좋은 이야기는 대화에서 시작됩니다.<br /><span>새로운 기회와 협업을 기다립니다.</span></p><div><a className="email" href={`mailto:${profile.email}`}>{profile.email}</a><div className="socials"><a href={profile.instagram} target="_blank" rel="noreferrer">INSTAGRAM</a><a href={profile.behance} target="_blank" rel="noreferrer">BEHANCE</a><a href={profile.resume} download>RÉSUMÉ <Download size={15} /></a></div><small className="placeholder-note">연락처 및 외부 링크는 교체용 예시입니다.</small></div></div><footer><Logo /><span>© 2026 {profile.name}<br />DESIGNED TO MOVE YOU.</span><button onClick={() => go('home')}>BACK TO TOP <Plus size={16} /></button></footer></section>
-    </main>
-    {index >= 0 && !overlay && <aside className="scene-index" aria-label="작품 탐색"><span>{String(index + 1).padStart(2, '0')}</span><div>{projects.map((p, i) => <button key={p.id} className={active === p.id ? 'selected' : ''} aria-label={`${p.title} 작품으로 이동`} aria-current={active === p.id ? 'true' : undefined} onClick={() => go(p.id)}><span>{String(i + 1).padStart(2, '0')}</span></button>)}</div><span>{String(projects.length).padStart(2, '0')}</span><button className="motion-toggle" aria-label={globalPaused ? '미리보기 재생' : '미리보기 일시정지'} onClick={() => setGlobalPaused(!globalPaused)}>{globalPaused ? <Play size={13} /> : <Pause size={13} />}</button></aside>}
-    {overlay && <OverlayView overlay={overlay} close={close} />}
+    {thumbnail && !imageFailed && <img className="frame-thumbnail" src={thumbnail} alt="" onError={() => setImageFailed(true)} draggable={false} />}
+    {asset?.video && !videoFailed && <video ref={video} className={`frame-video${ready ? ' media-ready' : ''}`}
+      src={asset.video} poster={!imageFailed ? thumbnail : undefined} preload="metadata" playsInline
+      muted={!detail} loop={!detail} controls={detail}
+      onLoadedMetadata={() => {
+        const element = video.current;
+        if (element && !detail && !preview && element.currentTime === 0 && element.duration > 0) element.currentTime = Math.min(0.01, element.duration / 2);
+      }} onLoadedData={() => setReady(true)} onError={() => setVideoFailed(true)} aria-label={`${project.id} ${project.title} 영상`} />}
+    {(!asset?.video || videoFailed || !ready) && (!thumbnail || imageFailed) && <span className="frame-number" aria-hidden="true">{project.id}</span>}
   </>;
 }
 
+function useDialogFocus(element: React.RefObject<HTMLElement | null>, enabled: boolean, onClose: () => void) {
+  useEffect(() => {
+    if (!enabled) return;
+    const focusable = () => Array.from(element.current?.querySelectorAll<HTMLElement>('button:not([disabled]), a[href], input, video[controls], [tabindex="0"]') || []);
+    const timer = requestAnimationFrame(() => focusable()[0]?.focus({ preventScroll: true }));
+    const key = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !document.fullscreenElement) { event.preventDefault(); onClose(); }
+      if (event.key !== 'Tab') return;
+      const items = focusable(), first = items[0], last = items[items.length - 1];
+      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
+    };
+    document.addEventListener('keydown', key);
+    return () => { cancelAnimationFrame(timer); document.removeEventListener('keydown', key); };
+  }, [element, enabled, onClose]);
+}
+
+export default function App() {
+  const reduced = useReducedMotion(), manifest = useVideoManifest();
+  const story = useRef<HTMLElement>(null), stage = useRef<HTMLDivElement>(null);
+  const gallery = useRef<HTMLDivElement>(null), rail = useRef<HTMLDivElement>(null);
+  const detail = useRef<HTMLElement>(null), expansionHost = useRef<HTMLDivElement>(null), dialogPanel = useRef<HTMLElement>(null);
+  const surfaces = useRef(new Map<string, HTMLElement>()), slots = useRef(new Map<string, HTMLDivElement>());
+  const selectedRef = useRef<Project | null>(null);
+  const expansion = useRef<{ element: HTMLElement; parent: HTMLElement } | null>(null);
+  const drag = useRef<{ startX: number; startY: number; origin: number; moved: boolean; pointer: number } | null>(null);
+  const offset = useRef(0), suppressClick = useRef(0), busy = useRef(false);
+  const previousFocus = useRef<HTMLElement | null>(null);
+  const [galleryReady, setGalleryReady] = useState(false), [hovered, setHovered] = useState<string | null>(null);
+  const [selected, setSelected] = useState<Project | null>(null), [expanded, setExpanded] = useState(false);
+  const [closing, setClosing] = useState(false), [infoOpen, setInfoOpen] = useState(true);
+  const [panel, setPanel] = useState<Panel>(null), [dragging, setDragging] = useState(false);
+
+  useLayoutEffect(() => {
+    const scope = gsap.context(() => {
+      gsap.timeline({ scrollTrigger: {
+        trigger: story.current, start: 'top top', end: 'bottom bottom', scrub: reduced ? true : 0.45,
+        onUpdate: trigger => setGalleryReady(trigger.progress > 0.68),
+      } })
+        .to('.intro-copy', { autoAlpha: 0, y: reduced ? 0 : -35, ease: 'none', duration: 0.42 }, 0)
+        .fromTo('.gallery-window', { autoAlpha: 0, y: reduced ? 0 : 24 }, { autoAlpha: 1, y: 0, ease: 'none', duration: 0.5 }, 0.42);
+    }, stage);
+    return () => scope.revert();
+  }, [reduced]);
+
+  const goToGallery = useCallback(() => {
+    if (!story.current) return;
+    window.scrollTo({ top: story.current.offsetTop + story.current.offsetHeight - innerHeight, behavior: reduced ? 'instant' : 'smooth' });
+  }, [reduced]);
+
+  const setOffset = useCallback((value: number) => {
+    if (!rail.current || !gallery.current) return;
+    const overflow = Math.max(0, (rail.current.offsetWidth - gallery.current.clientWidth) / 2);
+    const limit = overflow + Math.max(32, gallery.current.clientWidth * 0.12);
+    offset.current = Math.max(-limit, Math.min(limit, value));
+    rail.current.style.transform = `translate3d(${offset.current}px,0,0)`;
+  }, []);
+
+  useEffect(() => {
+    const resize = () => {
+      setOffset(offset.current);
+      if (selectedRef.current && expansion.current && !busy.current) gsap.set(expansion.current.element, { left: 0, top: 0, width: innerWidth, height: innerHeight });
+    };
+    window.addEventListener('resize', resize);
+    return () => window.removeEventListener('resize', resize);
+  }, [setOffset]);
+
+  const openProject = (project: Project) => {
+    if (selectedRef.current || busy.current || performance.now() < suppressClick.current) return;
+    const element = surfaces.current.get(project.id), parent = slots.current.get(project.id);
+    if (!element || !parent || !expansionHost.current) return;
+    previousFocus.current = document.activeElement as HTMLElement;
+    const rect = element.getBoundingClientRect();
+    selectedRef.current = project; expansion.current = { element, parent }; busy.current = true;
+    setSelected(project); setExpanded(false); setClosing(false); setInfoOpen(true);
+    document.body.style.overflow = 'hidden';
+    // Reparent the actual frame: the same video element expands and returns.
+    expansionHost.current.appendChild(element);
+    gsap.set(element, { position: 'fixed', left: rect.left, top: rect.top, width: rect.width, height: rect.height, zIndex: 51 });
+    gsap.to(element, { left: 0, top: 0, width: innerWidth, height: innerHeight, duration: reduced ? 0 : 0.85, ease: 'power3.inOut',
+      onComplete: () => { gsap.set(element, { left: 0, top: 0, width: innerWidth, height: innerHeight }); busy.current = false; setExpanded(true); },
+    });
+  };
+
+  const closeProject = useCallback(() => {
+    const current = expansion.current;
+    if (!current || !selectedRef.current || closing) return;
+    busy.current = true; setClosing(true); setExpanded(false);
+    const rect = current.parent.getBoundingClientRect();
+    gsap.killTweensOf(current.element);
+    gsap.to(current.element, { left: rect.left, top: rect.top, width: rect.width, height: rect.height, duration: reduced ? 0 : 0.75, ease: 'power3.inOut',
+      onComplete: () => {
+        current.parent.appendChild(current.element); gsap.set(current.element, { clearProps: 'all' });
+        expansion.current = null; selectedRef.current = null; busy.current = false;
+        document.body.style.overflow = '';
+        setSelected(null); setClosing(false); setHovered(null);
+        requestAnimationFrame(() => previousFocus.current?.focus({ preventScroll: true }));
+      },
+    });
+  }, [closing, reduced]);
+
+  const openPanel = (value: Panel) => {
+    previousFocus.current = document.activeElement as HTMLElement;
+    setPanel(value); setHovered(null); document.body.style.overflow = 'hidden';
+  };
+  const closePanel = useCallback(() => {
+    setPanel(null); document.body.style.overflow = '';
+    requestAnimationFrame(() => previousFocus.current?.focus({ preventScroll: true }));
+  }, []);
+  useDialogFocus(detail, !!selected, closeProject);
+  useDialogFocus(dialogPanel, !!panel, closePanel);
+  useEffect(() => () => {
+    const current = expansion.current;
+    if (current) { gsap.killTweensOf(current.element); current.parent.appendChild(current.element); }
+    document.body.style.overflow = '';
+  }, []);
+
+  const selectAdjacent = (index: number) => {
+    const target = projects[Math.max(0, Math.min(projects.length - 1, index))], slot = slots.current.get(target.id);
+    if (slot && rail.current && gallery.current) {
+      const rect = slot.getBoundingClientRect();
+      setOffset(offset.current + gallery.current.clientWidth / 2 - (rect.left + rect.width / 2));
+      slot.querySelector<HTMLButtonElement>('.frame-hit')?.focus({ preventScroll: true });
+    }
+  };
+  const blocked = !!selected || !!panel;
+  const metaFields: Array<[string, keyof Project]> = [
+    ['PROJECT TITLE', 'title'], ['CATEGORY', 'category'], ['OVERVIEW', 'overview'], ['ROLE', 'role'],
+    ['TOOLS', 'tools'], ['CONTRIBUTION', 'contribution'], ['DURATION', 'duration'], ['YEAR', 'year'],
+  ];
+
+  return <>
+    <a className="skip-link" href="#gallery" onClick={event => { event.preventDefault(); goToGallery(); }} tabIndex={blocked ? -1 : 0}>작품 갤러리로 바로가기</a>
+    <header className="edge-header" inert={blocked}>
+      <button className="edge top-left" onClick={() => window.scrollTo({ top: 0, behavior: reduced ? 'instant' : 'smooth' })}>{siteCopy.edges.topLeft}</button>
+      <button className="edge top-center" onClick={goToGallery}>{siteCopy.edges.topCenter}</button>
+      <nav className="edge top-right" aria-label="주 메뉴"><button onClick={() => openPanel('about')}>{siteCopy.edges.topRightAbout}</button><span aria-hidden="true">/</span><button onClick={goToGallery}>{siteCopy.edges.topRightWorks}</button></nav>
+    </header>
+    <main ref={story} className="story" id="home"><div ref={stage} className="stage">
+      <section className="intro-copy" aria-label="디자이너 소개" inert={blocked || galleryReady} aria-hidden={galleryReady}><h1>{siteCopy.intro.name}</h1><p>{siteCopy.intro.description}</p></section>
+      <div ref={gallery} id="gallery" className={`gallery-window${dragging ? ' is-dragging' : ''}${galleryReady ? ' is-ready' : ''}${blocked && !closing ? ' is-obscured' : ''}`}
+        role="region" aria-label="7개 작품 가로형 영상 갤러리" inert={blocked || !galleryReady} aria-hidden={!galleryReady || blocked}
+        onPointerDown={event => {
+          if (!galleryReady || blocked || (event.pointerType === 'mouse' && event.button !== 0)) return;
+          drag.current = { startX: event.clientX, startY: event.clientY, origin: offset.current, moved: false, pointer: event.pointerId };
+        }}
+        onPointerMove={event => {
+          const gesture = drag.current;
+          if (!gesture || gesture.pointer !== event.pointerId || blocked) return;
+          const dx = event.clientX - gesture.startX, dy = event.clientY - gesture.startY;
+          if (!gesture.moved && Math.abs(dx) > 7 && Math.abs(dx) > Math.abs(dy)) {
+            gesture.moved = true; setDragging(true); setHovered(null); event.currentTarget.setPointerCapture(event.pointerId);
+          }
+          if (gesture.moved) setOffset(gesture.origin + dx);
+        }}
+        onPointerUp={event => {
+          if (drag.current?.moved) suppressClick.current = performance.now() + 250;
+          if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
+          drag.current = null; setDragging(false);
+        }}
+        onPointerCancel={() => { drag.current = null; setDragging(false); }}
+        onLostPointerCapture={() => { drag.current = null; setDragging(false); }}
+        onPointerLeave={() => { if (!selectedRef.current && !drag.current?.moved) setHovered(null); }}>
+        <div className="rail-center"><div className="gallery-rail" ref={rail}>
+          {projects.map((project, index) => <div key={project.id}
+            ref={element => { if (element) slots.current.set(project.id, element); else slots.current.delete(project.id); }}
+            className={`frame-slot${hovered === project.id ? ' is-hovered' : ''}`}
+            onPointerEnter={event => { if (event.pointerType !== 'touch' && !drag.current?.moved && !selectedRef.current) setHovered(project.id); }}
+            onPointerLeave={() => { if (!selectedRef.current) setHovered(value => value === project.id ? null : value); }}>
+            <div className="frame-caption" aria-hidden="true"><span>( {project.id} )</span><span>{project.title}<br /><span className="caption-category">{project.category}</span></span></div>
+            <article className="frame-surface" ref={element => { if (element) surfaces.current.set(project.id, element); else surfaces.current.delete(project.id); }}>
+              <ProjectMedia project={project} asset={manifest[project.id]} preview={galleryReady && hovered === project.id && !blocked && !dragging} detail={selected?.id === project.id && expanded && !closing} reduced={reduced} />
+              <button className="frame-hit" aria-label={`${project.id} ${project.title} 상세보기`} tabIndex={galleryReady && !blocked ? 0 : -1} hidden={selected?.id === project.id}
+                onClick={() => openProject(project)}
+                onFocus={event => { if (!selectedRef.current && event.currentTarget.matches(':focus-visible')) setHovered(project.id); }}
+                onBlur={() => { if (!selectedRef.current) setHovered(value => value === project.id ? null : value); }}
+                onKeyDown={event => {
+                  if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') { event.preventDefault(); selectAdjacent(index + (event.key === 'ArrowRight' ? 1 : -1)); }
+                  if (event.key === 'Home' || event.key === 'End') { event.preventDefault(); selectAdjacent(event.key === 'Home' ? 0 : projects.length - 1); }
+                }} />
+            </article>
+          </div>)}
+        </div></div>
+      </div>
+    </div></main>
+    <footer className="edge-footer" inert={blocked}>
+      <span className="edge bottom-left">{siteCopy.edges.bottomLeft}</span><span className="edge bottom-center">{siteCopy.edges.bottomCenter}</span><button className="edge bottom-right" onClick={() => openPanel('contact')}>{siteCopy.edges.bottomRight}</button>
+    </footer>
+    <section ref={detail} className={`project-detail${selected ? ' is-open' : ''}${expanded ? ' is-expanded' : ''}${closing ? ' is-closing' : ''}`}
+      role={selected ? 'dialog' : undefined} aria-modal={selected ? true : undefined} aria-label={selected ? `${selected.id} ${selected.title}` : undefined} aria-hidden={!selected}>
+      <div className="expansion-host" ref={expansionHost} />
+      {selected && <>
+        <div className="detail-chrome"><button className="edge top-left" onClick={closeProject}>{siteCopy.back}</button><span className="edge top-center">( {selected.id} )</span><button className="edge top-right" onClick={() => setInfoOpen(value => !value)} aria-expanded={infoOpen} aria-controls="project-information">{siteCopy.info}</button></div>
+        <section id="project-information" className={`project-information${infoOpen ? ' info-visible' : ''}`} inert={!infoOpen || !expanded} aria-hidden={!infoOpen || !expanded}>
+          <dl>{metaFields.map(([label, field]) => <div key={field}><dt>{label}</dt><dd>{selected[field]}</dd></div>)}</dl>
+        </section>
+      </>}
+    </section>
+    {panel && <section ref={dialogPanel} className="text-panel" role="dialog" aria-modal="true" aria-label={panel === 'about' ? '디자이너 소개' : '연락처'}>
+      <header><button className="edge top-left" onClick={closePanel}>{siteCopy.back}</button><span className="edge top-center">( {panel.toUpperCase()} )</span></header>
+      <div className="panel-copy">{panel === 'about' ? <><h2>{siteCopy.about.name}</h2><p>{siteCopy.about.description}</p></> : <><h2>{siteCopy.contact.heading}</h2>{siteCopy.contact.email ? <a className="contact-email" href={`mailto:${siteCopy.contact.email}`}>{siteCopy.contact.email}</a> : <p>{siteCopy.contact.emailLabel}</p>}<div className="contact-links">{siteCopy.contact.instagram && <a href={siteCopy.contact.instagram} target="_blank" rel="noreferrer">INSTAGRAM</a>}{siteCopy.contact.behance && <a href={siteCopy.contact.behance} target="_blank" rel="noreferrer">BEHANCE</a>}</div></>}</div>
+      <span className="edge bottom-left">{siteCopy.edges.bottomLeft}</span>
+    </section>}
+  </>;
+}

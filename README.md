@@ -1,89 +1,101 @@
-# DESIGN IN MOTION.
+# Portfolio 2026 — 가로형 영상 갤러리
 
-React + TypeScript + Vite + GSAP/ScrollTrigger 기반 영상·모션그래픽 디자이너 포트폴리오.
-NŌDE와 DRUM UP은 교체 가능한 데모 작품입니다. 이름·연락처·경력은 실제 정보로 교체하세요.
+React · TypeScript · Vite · GSAP/ScrollTrigger 기반. 기존 마지막 페이지의 배경색 `#e9e8e1`, 텍스트색 `#1b1b19`, DM Sans/Noto Sans KR 폰트를 유지합니다.
+현재 콘텐츠는 7개의 무채색 빈 프레임과 명시적인 임시 텍스트뿐입니다. 영상/이미지/완성된 소개 문구를 포함하지 않습니다.
 
 ## 실행
 
-Node.js 20.19+ 또는 22.12+ 권장.
+Node.js 20.19+ 또는 22.12+ 환경에서:
 
 ```sh
 npm install
 npm run dev
 ```
 
-프로덕션 빌드: `npm run build` / 빌드 미리보기: `npm run preview`.
+프로덕션 빌드: `npm run build`. 빌드 확인: `npm run preview`.
 
-## 콘텐츠 교체
+## 영상 추가 — 코드 수정 불필요
 
-| 항목 | 수정 위치 |
+아래 폴더에 파일을 추가하세요. 번호는 두 자리, 확장자는 소문자로 사용합니다.
+
+```text
+public/videos/
+  01.mp4
+  02.mp4
+  03.mp4
+  04.mp4
+  05.mp4
+  06.mp4
+  07.mp4
+```
+
+개발 중에는 파일 추가/삭제를 감지하여 자동 연결합니다. 배포된 사이트는 파일을 추가한 뒤 `npm run build` 후 다시 배포해야 합니다. 이미 배포된 정적 서버가 로컬 폴더의 변경을 직접 읽을 수는 없습니다.
+
+`vite.config.ts`에서 존재하는 영상과 썸네일만 자동 탐색하여 `video-manifest.json`을 만듭니다. 파일이 없는 번호는 미디어 요청 자체를 하지 않아 빈 프레임이 유지됩니다. 잘못된 형식/재생 실패도 빈 프레임으로 조용히 대체합니다.
+
+- 영상만 추가: 로드된 첫 프레임을 썸네일로 사용합니다. Safari 호환을 위해 0.01초 지점으로 탐색합니다.
+- 별도 썸네일: 같은 폴더에 `01.webp`, `01.jpg`, `01.png` 중 하나를 추가하세요. 우선순위는 WebP → JPG → PNG.
+- 다른 썸네일 URL: `src/data.ts` 작품 객체에 `thumbnail`을 지정할 수 있습니다.
+- 권장 영상: H.264 MP4 / yuv420p / AAC / faststart / 16:9. 미리보기는 호버 시 음소거 루프로 재생됩니다.
+- 상세 화면은 같은 영상 DOM을 계속 사용하며 기본 재생 컨트롤(재생·정지·음량·탐색·전체 화면)을 제공합니다. 브라우저가 사운드 자동재생을 막으면 직접 재생하세요.
+- 모션 감소 설정을 켜면 호버 자동재생을 끕니다. 상세 영상은 사용자가 직접 열어 재생할 수 있습니다.
+
+## 텍스트/제작 정보 변경
+
+모든 내용은 **`src/data.ts`** 한 곳에서 관리합니다.
+
+| 데이터 | 위치 |
 | --- | --- |
-| 이름, 이메일, Instagram, Behance, 이력서 경로 | `src/data.ts` → `profile` |
-| 작품명, 연도, 설명, 프로그램, 역할, 재생시간 | `src/data.ts` → `projects` |
-| 작품 추가/순서 변경 | `projects` 배열에 객체 추가/순서 변경; 번호·Works 목록 자동 반영 |
-| 첫 화면 이미지 | `public/media/hero.jpg` |
-| NŌDE 포스터 | `public/media/node-poster.jpg` |
-| NŌDE 음소거 미리보기 | `public/media/node-preview.mp4` |
-| NŌDE 사운드 포함 본편 | `public/media/node-film.mp4` |
-| DRUM UP 포스터 | `public/media/drum-up-poster.jpg` |
-| DRUM UP 미리보기/본편 | `public/media/drum-up-preview.mp4`, `drum-up-film.mp4` |
-| 이력서 | `public/resume.txt`는 샘플. `public/resume.pdf` 추가 후 `profile.resume` 수정 |
-| About 소개 및 메인 문장 | `src/App.tsx` → `OverlayView`의 About, `hero` |
-| 스타일, 모바일 기준 | `src/style.css` (700px, 1100px) |
-| 제목, 검색 설명 | `index.html` |
+| 작품명, 카테고리 | `projects`의 `title`, `category` |
+| 설명, 역할, 프로그램, 기여도 | `overview`, `role`, `tools`, `contribution` |
+| 길이, 제작 연도 | `duration`, `year` |
+| 디자이너 이름/자기소개 | `siteCopy.intro`, `siteCopy.about` |
+| 가장자리 6개 위치의 문구 | `siteCopy.edges` |
+| 이메일·Instagram·Behance | `siteCopy.contact` (빈 값이면 링크를 표시하지 않음) |
+| BACK, INFO 문구 | `siteCopy.back`, `siteCopy.info` |
 
-`public/`의 파일은 URL에서 `/`부터 시작합니다. 예: `public/media/new-film.mp4` → `/media/new-film.mp4`.
-기존 파일명 그대로 교체하면 데이터 수정 없이 반영됩니다. 본편 길이를 바꾸면 `duration`도 함께 수정하세요.
-이메일과 소셜 링크는 현재 서비스 홈으로 연결되는 예시이며, 이력서는 실제 경력 문서가 아닌 교체 안내 샘플입니다.
+초기 배열은 동일한 임시 값을 사용합니다. 작품마다 다른 값을 넣으려면 다음처럼 배열을 직접 작성하세요. `id`는 영상 파일명과 일치시킵니다.
 
-## 영상 권장값
+```ts
+export const projects: Project[] = [
+  { id: '01', title: 'PROJECT TITLE', category: 'CATEGORY',
+    overview: 'OVERVIEW TEXT', role: 'ROLE TEXT', tools: 'TOOLS TEXT',
+    contribution: 'CONTRIBUTION TEXT', duration: 'DURATION', year: 'YEAR' },
+  // 같은 형식으로 02~07 추가
+];
+```
 
-- H.264 MP4 / yuv420p / AAC, `faststart` 설정. 16:9 권장.
-- 미리보기: 720p, 6–12초, 음성 트랙 제거, 루프로 자연스럽게 연결. 2–6MB 권장.
-- 본편: 1080p 또는 CDN URL. 대용량 영상은 전용 영상 호스팅/CDN 권장.
-- 포스터: JPG/WebP, 1920px 정도. 영상 로드 실패 시에도 포스터와 작품 정보 유지.
-- 데이터의 `preview`, `film`, `poster`에 원격 HTTPS 주소도 사용 가능. CORS 및 재생 허용 설정은 해당 호스트에서 확인.
+가장자리 텍스트의 위치는 `src/style.css`의 `.top-left`, `.top-center`, `.top-right`, `.bottom-left`, `.bottom-center`, `.bottom-right`에서 변경합니다. 전체 바깥 여백은 `--edge-x`, `--edge-y`, 프레임 간격은 `--gap`, 프레임 너비는 `--frame-width`입니다.
 
-데모 영상과 이미지는 `scripts/generate-media.mjs`로 직접 생성한 절차적 조형 그래픽입니다. 외부 스톡 자산을 사용하지 않았으며 원본 작품으로 자유롭게 교체할 수 있습니다. 데모 본편은 테스트용 합성 사운드를 포함합니다. 제작 프로그램과 역할은 예시입니다.
-데모 재생성: `node scripts/generate-media.mjs` (기존 데모 파일을 덮어씁니다).
+## 인터랙션
 
-## 인터랙션 및 접근성
-
-- 네이티브 휠·트랙패드·모바일 터치 스크롤. 스크롤 가로채기·강제 스냅·핀 고정 없음.
-- 마우스로 빈 영역을 누르고 위/아래로 드래그하여 탐색. 버튼·링크·영상·입력창은 드래그에서 제외.
-- ScrollTrigger의 확대·패럴랙스·텍스트 순차 등장. Lenis 없이 네이티브 스크롤 유지.
-- IntersectionObserver로 화면에 가까운 영상만 지연 로드. 활성 작품 하나만 음소거 재생.
-- 모달, 브라우저 비활성 탭, 화면 밖, 미리보기 일시정지 시 자동 정지.
-- `prefers-reduced-motion`을 켜면 스크롤/인트로 애니메이션 및 미리보기 자동재생 해제. 본편은 사용자가 직접 실행 가능.
-- 작품 인디케이터 아래 버튼으로 미리보기 정지/재생.
-- Tab/Shift+Tab 키보드 탐색, 모달 포커스 제한·복원, Esc 닫기, 바로가기 링크.
-- 본편: 재생/일시정지, 탐색 바, 음소거·음량, 전체 화면, 닫기. 네이티브 Fullscreen API 미지원 시 브라우저 안 전체 화면 모드 제공.
-- 브라우저 자동재생 정책이 차단하면 포스터를 유지하고 Play 버튼으로 본편 실행.
-- 이 샘플 영상은 대사가 없어 별도 자막이 없습니다. 실제 대사가 있는 영상으로 바꿀 때 `<track kind="captions">`도 추가하세요.
-
-## 배포
-
-### Vercel
-
-Git 저장소를 Import하고 Framework `Vite` 선택. Build command `npm run build`, Output directory `dist`. `vercel.json` 포함.
-
-### Netlify
-
-Git 저장소 연결. Build command `npm run build`, Publish directory `dist`. `netlify.toml` 포함.
-
-모든 화면이 한 페이지/모달로 구성되어 별도 SPA 라우팅 설정이 필요 없습니다.
-데모 생성 라이브러리는 개발 의존성이고 사이트 방문자에게 전송되지 않습니다. 빌드 시 기존 `public/media` 파일을 그대로 사용하므로 재생성할 필요가 없습니다.
+- 첫 화면: 이름과 소개 자리만 표시. 네이티브 세로 스크롤로 소개가 사라지고 갤러리가 등장합니다.
+- INDEX / WORKS: 갤러리로 이동. 왼쪽 위 이름: 인트로로 이동.
+- 7개 16:9 프레임: 가운데 높이를 고정한 가로 한 줄. 작은 화면에서는 좌우로 탐색합니다.
+- 호버/키보드 포커스: 너비·높이가 2배로 확대되고 양옆 프레임은 실제 레이아웃 안에서 이동합니다. 겹치지 않습니다.
+- 마우스 좌우 드래그 / 모바일 가로 스와이프: 이동량에 맞춰 갤러리를 탐색합니다. 드래그와 클릭은 7px 임계값으로 구분합니다.
+- 클릭/Enter: **실제 프레임 DOM과 영상 요소를 유지**하며 현재 위치에서 뷰포트 전체로 연속 확장합니다.
+- INFO: 8개 제작 정보 표시/숨김. BACK 또는 Esc: 현재 갤러리 위치로 축소 복귀합니다.
+- Tab, Shift+Tab, Enter, 좌우 화살표, Home/End 탐색. 상세 화면 포커스 제한·복원.
+- ABOUT / CONTACT: 임시 텍스트 화면. BACK/Esc로 복귀.
+- 프레임 확대 중 브라우저 크기를 바꿔도 돌아갈 위치를 현재 레이아웃에서 다시 계산합니다.
 
 ## 구조
 
 ```text
-src/data.ts                 교체 가능한 모든 작품 데이터와 연락처
-src/main.tsx                React 진입점
-src/App.tsx                 App / ProjectScene / OverlayView / FilmPlayer
-src/style.css               타이포그래피·장면·반응형·모션 감소
-public/media/               이미지·미리보기·본편
-public/resume.txt           교체용 다운로드 샘플
-scripts/generate-media.mjs  오리지널 데모 미디어 생성 도구
+src/main.tsx           React 진입점
+src/App.tsx            소개 전환 / 갤러리 / 동일 프레임 확장 / 상세 정보
+src/data.ts            모든 문구 및 작품 제작 정보
+src/style.css          기존 색감, 여백, 프레임·반응형·모션 감소
+vite.config.ts         영상/썸네일 자동 발견과 manifest 생성
+public/videos/         추후 01.mp4~07.mp4 및 썸네일 추가
 ```
 
-외부 Google Fonts를 불러오며 연결 불가 시 시스템 글꼴로 대체됩니다. 완전한 자체 호스팅이 필요하면 폰트를 로컬 woff2 파일로 저장하고 CSS의 Google Fonts import를 `@font-face`로 교체하세요.
+## Vercel / Netlify 배포
+
+- Vercel: Framework `Vite`, Build `npm run build`, Output `dist`. `vercel.json` 포함.
+- Netlify: Build `npm run build`, Publish `dist`. `netlify.toml` 포함.
+- 파일을 추가하거나 정보를 수정한 뒤 새 빌드를 배포합니다. 환경 변수/서버/API 키가 필요 없습니다.
+- 현재 Sites 배포는 소유자 전용 비공개로 유지됩니다.
+
+외부 Google Fonts가 차단되면 시스템 글꼴로 대체됩니다. 대사가 있는 실제 영상을 추가할 경우 자막 `<track>`도 함께 추가하세요.
