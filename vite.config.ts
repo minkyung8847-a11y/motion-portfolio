@@ -8,15 +8,15 @@ function videoManifest(): Plugin {
     const id = String(index + 1).padStart(2, '0');
     const display = existsSync(resolve('public/videos', `${id}.display.mp4`));
     const base = display ? `${id}.display` : id;
-    const video = existsSync(resolve('public/videos', `${base}.mp4`)) ? `/videos/${base}.mp4` : undefined;
-    const preview = existsSync(resolve('public/videos', `${base}.preview.mp4`)) ? `/videos/${base}.preview.mp4` : undefined;
+    const video = existsSync(resolve('public/videos', `${base}.mp4`)) ? `videos/${base}.mp4` : undefined;
+    const preview = existsSync(resolve('public/videos', `${base}.preview.mp4`)) ? `videos/${base}.preview.mp4` : undefined;
     const thumbnailFile = ['webp', 'jpg', 'png'].map(ext => `${base}.${ext}`).find(file => existsSync(resolve('public/videos', file)));
-    return [id, { ...(video && { video }), ...(preview && { preview }), ...(thumbnailFile && { thumbnail: `/videos/${thumbnailFile}` }) }];
+    return [id, { ...(video && { video }), ...(preview && { preview }), ...(thumbnailFile && { thumbnail: `videos/${thumbnailFile}` }) }];
   }), ...Array.from({ length: 2 }, (_, index) => {
     const id = String(index + 1).padStart(2, '0');
-    const video = existsSync(resolve('public/references', `${id}.mp4`)) ? `/references/${id}.mp4` : undefined;
+    const video = existsSync(resolve('public/references', `${id}.mp4`)) ? `references/${id}.mp4` : undefined;
     const thumbnail = ['webp', 'jpg', 'png'].map(ext => `${id}.${ext}`).find(file => existsSync(resolve('public/references', file)));
-    return [`reference-${id}`, { ...(video && { video }), ...(thumbnail && { thumbnail: `/references/${thumbnail}` }) }];
+    return [`reference-${id}`, { ...(video && { video }), ...(thumbnail && { thumbnail: `references/${thumbnail}` }) }];
   })]);
   return {
     name: 'portfolio-video-manifest',
