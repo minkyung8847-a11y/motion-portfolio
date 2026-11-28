@@ -1,0 +1,21 @@
+{
+  "source": {
+    "width": 1080,
+    "height": 1920
+  },
+  "content": {
+    "x": 0,
+    "y": 600,
+    "width": 1080,
+    "height": 720
+  },
+  "display": {
+    "width": 1280,
+    "height": 720,
+    "sidePadding": 100,
+    "color": "#d2d1ca"
+  },
+  "paddingVerifiedFrames": 1798,
+  "originalSha256": "3000ad22fc65cf442e57e4214b4d9dfc7483376b99bc5dfa389e1467a8790237",
+  "originalWebSha256": "31895ce57cafd9815f71bbc723d8730133d6e50b0ca44ac76f4e9811c2426f66"
+}

@@ -7,19 +7,19 @@ export interface Project {
 }
 export const projects: Project[] = [
   {
-    id: '01', title: 'TESLA CYBER TRUCK', category: 'AI 광고 영상',
+    id: '01', title: 'TESLA CYBERTRUCK', category: 'AI 광고 영상',
     overview: 'AI로 제작한 TESLA 광고 영상입니다.\n강렬한 노래와 박자에 맞춰 사이버 트럭의 차갑고 미래적인 이미지를 표현한 광고 영상을 제작하였습니다.',
     tools: 'After Effects · Midjourney · VEO3', year: '2026.04', duration: '01:07',
     role: '—', contribution: '—',
   },
   {
-    id: '02', title: '밴드 합주 모듈형 디바이스', category: '제품 소개 영상',
+    id: '02', title: 'NŌDE — Product Film', category: '제품 소개 영상',
     overview: '밴드 합주 시 모듈형 마이크를 악기에 착용하여 수음 후 분석 결과를 전달받을 수 있는 제품을 제작한 후, 이를 보여주는 영상을 제작하였습니다.',
     tools: 'Google Flow · Higgsfield · After Effects', year: '2026.11', duration: '00:30',
     role: '—', contribution: '—',
   },
   {
-    id: '03', title: 'NODE', category: '밴드 합주 분석 브랜드 영상',
+    id: '03', title: 'NŌDE — Brand Film', category: '밴드 합주 분석 브랜드 영상',
     overview: '밴드 합주에서 연습하는 과정을 강렬한 음악과 매치하여 밴드의 열정적인 분위기를 보여주며, 분석을 하는 것에 대한 흐름을 시각적으로 표현하였습니다.',
     tools: 'Midjourney · After Effects', year: '2026.06', duration: '00:50',
     role: '—', contribution: '—',
@@ -31,13 +31,13 @@ export const projects: Project[] = [
     role: '—', contribution: '—',
   },
   {
-    id: '05', title: 'SIESTA 맥주', category: '맥주 브랜딩 · 광고 영상',
+    id: '05', title: 'SIESTA', category: '맥주 브랜딩 · 광고 영상',
     overview: '대나무를 콘셉트로 휴식 시간이라는 의미를 가진 시에스타 맥주를 브랜딩하여, 이를 광고하는 영상을 만들었습니다.',
     tools: 'VEO3 · After Effects', year: '2025.12', duration: '00:08',
     role: '—', contribution: '—',
   },
   {
-    id: '06', title: '기후위기', category: '모션그래픽 · 공모전 출품작',
+    id: '06', title: 'CLIMATE CRISIS', category: '모션그래픽 · 공모전 출품작',
     overview: '기후위기의 심각성과 실천 방안을 담은 영상입니다.\n환경부, 대구기후위기 공모전에 출품한 영상으로 기후위기의 심각성과 이를 해결하기 위한 방안을 담은 모션그래픽 영상입니다.',
     tools: 'Illustrator · After Effects', year: '2025.11', duration: '01:00',
     role: '—', contribution: '—',
@@ -54,14 +54,34 @@ export const siteCopy = {
     topLeft: 'DESIGNER SHIN MINKYUNG', topRightWorks: 'WORKS',
     bottomLeft: 'PORTFOLIO 2026', bottomRight: 'Q&A',
   },
-  intro: { name: 'DESIGNER NAME', description: 'INTRODUCTION TEXT' },
+  intro: { lines: ['안녕하세요,', '디자이너 신민경입니다.'], scroll: 'SCROLL TO WORKS' },
   qa: {
     heading: 'Q&A',
     items: [
-      { question: '질문 01을 입력해 주세요.', answer: '답변을 입력해 주세요.' },
-      { question: '질문 02를 입력해 주세요.', answer: '답변을 입력해 주세요.' },
-      { question: '질문 03을 입력해 주세요.', answer: '답변을 입력해 주세요.' },
+      {
+        category: 'STRENGTH', question: '본인의 작업상 강점이나 특기는 무엇인가요?',
+        answer: '음악과 효과음을 활용한 리듬감 있는 영상 연출에 자신이 있습니다. 음악의 박자와 흐름에 맞춰 화면을 전환하고, 다양한 효과음을 활용하여 영상의 몰입도를 높이는 것을 좋아합니다.\n\n또한 하나의 표현 방식에 국한되지 않고 AI, 3D, 모션그래픽 등 다양한 기술과 매체를 적극적으로 활용하여 새로운 시각적 표현을 시도하는 것이 저의 강점입니다.',
+      },
+      {
+        category: 'WEAKNESS', question: '본인의 작업에서 상대적으로 부족한 부분은 무엇인가요?',
+        answer: '음악과 박자를 활용한 역동적인 영상 연출에 익숙하지만, 강렬한 연출 방식으로 인해 호불호가 갈리는 경우가 있습니다. 또한 느린 호흡과 섬세한 감정선을 중심으로 한 영상 연출은 상대적으로 부족하다고 생각합니다.\n\n디테일과 시각적 완성도를 중요하게 생각하다 보니 특정 장면에 많은 시간을 투자하는 편입니다. 전체적인 작업 흐름을 고려하여 효율적으로 시간을 분배하는 능력을 보완하고자 합니다.',
+      },
+      {
+        category: 'INSPIRATION', question: '본인이 추구하는 영상미는 무엇인가요?',
+        answer: '음악과 화면의 움직임이 조화를 이루는 리듬감 있는 영상미를 추구합니다. 자극적이거나 과도한 연출 없이도 간결한 화면 구성과 감각적인 움직임을 통해 보는 사람에게 재미와 몰입감을 전달하고 싶습니다.\n\n단순히 시각적으로 아름다운 영상을 넘어, 다시 보고 싶고 오랫동안 기억에 남는 영상을 만드는 것이 목표입니다.',
+      },
     ],
   },
+  contact: { heading: 'CONTACT', email: '', instagram: '', behance: '' },
   back: '( BACK )', info: '( INFO )',
 };
+
+export interface Reference {
+  id: string; label: string; title: string; creator: string; reason: string;
+  videoSrc: string; youtubeUrl: string;
+}
+// Add public/references/01.mp4 or a youtubeUrl below. Empty entries stay empty.
+export const references: Reference[] = [
+  { id: '01', label: 'REFERENCE 01', title: '', creator: '', reason: '', videoSrc: '', youtubeUrl: '' },
+  { id: '02', label: 'REFERENCE 02', title: '', creator: '', reason: '', videoSrc: '', youtubeUrl: '' },
+];
