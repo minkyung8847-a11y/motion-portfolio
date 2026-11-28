@@ -72,7 +72,7 @@ export const siteCopy = {
       },
     ],
   },
-  contact: { heading: 'CONTACT', email: '', instagram: '', behance: '' },
+  contact: { heading: 'CONTACT', email: 'rntmfalsrud@naver.com', instagram: '', behance: '' },
   back: '( BACK )', info: '( INFO )',
 };
 
@@ -82,6 +82,5 @@ export interface Reference {
 }
 // Add public/references/01.mp4 or a youtubeUrl below. Empty entries stay empty.
 export const references: Reference[] = [
-  { id: '01', label: 'REFERENCE 01', title: '', creator: '', reason: '', videoSrc: '', youtubeUrl: '' },
-  { id: '02', label: 'REFERENCE 02', title: '', creator: '', reason: '', videoSrc: '', youtubeUrl: '' },
+  { id: '01', label: 'REFERENCE 01', title: 'Refreshed', creator: 'OpenAI ChatGPT', reason: '깔끔한 레이아웃과 어울리는 효과음의 조화가 오래 기억에 남게 하였습니다', videoSrc: '', youtubeUrl: '' },
 ];
