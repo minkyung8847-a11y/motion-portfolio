@@ -4,8 +4,9 @@
   font-family: 'DM Sans', 'Noto Sans KR', sans-serif;
   color: #1b1b19; background: #e9e8e1; font-synthesis: none; font-weight: 400;
   --paper: #e9e8e1; --ink: #1b1b19; --frame: #d2d1ca; --muted: #74746c;
-  --edge-x: clamp(22px, 3.2vw, 64px); --edge-y: clamp(24px, 4.2vh, 48px); --gap: 8px;
-  --frame-width: clamp(112px, calc((100vw - 160px - 48px) / 7), 230px);
+  --edge-x: 30mm; --edge-y: clamp(24px, 4.2vh, 48px); --gap: 8px;
+  --gallery-margin: 30mm;
+  --frame-width: min(230px, calc((100vw - 2 * var(--gallery-margin) - 6 * var(--gap)) / 8));
 }
 * { box-sizing: border-box; }
 html { scrollbar-width: none; } html::-webkit-scrollbar { display: none; }
@@ -13,7 +14,7 @@ body { margin: 0; }
 button, a { color: inherit; -webkit-tap-highlight-color: transparent; }
 button { background: none; border: 0; padding: 0; font: inherit; cursor: pointer; }
 a { text-decoration: none; }
-button:focus-visible, a:focus-visible, video:focus-visible { outline: 1px solid var(--ink); outline-offset: 6px; }
+button:focus-visible, a:focus-visible, video:focus-visible, summary:focus-visible { outline: 1px solid var(--ink); outline-offset: 6px; }
 ::selection { color: var(--paper); background: var(--ink); }
 .skip-link { position: fixed; top: 16px; left: 16px; z-index: 100; padding: 12px; background: var(--paper); transform: translateY(-180%); font-size: 14px; }
 .skip-link:focus { transform: none; }
@@ -38,6 +39,7 @@ button.edge, .edge button { min-height: 32px; display: inline-flex; align-items:
 .gallery-window { position: absolute; inset: 0; overflow: hidden; visibility: hidden; opacity: 0; pointer-events: none; touch-action: pan-y; user-select: none; }
 .gallery-window.is-ready { pointer-events: auto; cursor: grab; }
 .gallery-window.is-dragging, .gallery-window.is-dragging * { cursor: grabbing !important; }
+.gallery-aperture { position: absolute; inset: 0 var(--gallery-margin); overflow: hidden; }
 .rail-center { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: max-content; }
 .gallery-rail { display: flex; gap: var(--gap); align-items: center; width: max-content; will-change: transform; transition: opacity .25s; }
 .gallery-window.is-obscured .gallery-rail { opacity: 0; }
@@ -72,16 +74,24 @@ button.edge, .edge button { min-height: 32px; display: inline-flex; align-items:
 .panel-copy h2 { font-size: clamp(40px, 6.3vw, 100px); font-weight: 450; letter-spacing: -.065em; line-height: 1.05; margin: 0 0 28px; }
 .panel-copy p, .contact-email { font-size: 14px; margin: 0; color: var(--muted); letter-spacing: .035em; }
 .contact-links { display: flex; gap: 24px; margin-top: 32px; font-size: 12px; }
+.qa-copy { width: min(760px, calc(100% - 2 * var(--edge-x))); margin: 0 auto; padding: max(120px, 18svh) 0 110px; }
+.qa-copy h2 { margin: 0 0 56px; font-size: clamp(40px, 5vw, 72px); font-weight: 450; letter-spacing: -.065em; }
+.qa-list { display: grid; gap: 38px; }
+.qa-list summary { display: flex; gap: 28px; align-items: baseline; font-size: 16px; line-height: 1.7; cursor: pointer; list-style: none; }
+.qa-list summary::-webkit-details-marker { display: none; }
+.qa-list summary > span { color: var(--muted); font-size: 12px; flex: 0 0 24px; }
+.qa-list p { margin: 14px 0 0 52px; color: var(--muted); font-size: 16px; line-height: 1.8; white-space: pre-line; }
+.text-panel { overflow-y: auto; }
 @keyframes panel-in { from { opacity: 0; } to { opacity: 1; } }
 @media (min-width: 1900px) { :root { --gap: 10px; } }
 @media (max-width: 900px) {
-  :root { --frame-width: 140px; --gap: 7px; --edge-x: 26px; --edge-y: 25px; }
+  :root { --frame-width: min(140px, calc((100vw - 2 * var(--gallery-margin)) / 2)); --gap: 7px; --edge-x: 26px; --edge-y: 25px; }
   .edge { font-size: 11px; }
   .intro-copy h1, .panel-copy h2 { font-size: 8vw; }
   .project-information dl { grid-template-columns: repeat(4, 1fr); gap: 20px; }
 }
 @media (max-width: 600px) {
-  :root { --frame-width: 122px; --gap: 6px; --edge-x: 20px; --edge-y: 20px; }
+  :root { --frame-width: min(122px, calc((100vw - 2 * var(--gallery-margin)) / 2)); --gap: 6px; --edge-x: 20px; --edge-y: 20px; }
   .edge { font-size: 10px; letter-spacing: -.015em; }
   .top-right { gap: 6px; }
   .top-center { top: calc(var(--edge-y) + 42px); }

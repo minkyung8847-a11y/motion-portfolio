@@ -7,7 +7,7 @@ import './style.css';
 gsap.registerPlugin(ScrollTrigger);
 type Asset = { video?: string; thumbnail?: string };
 type Manifest = Record<string, Asset>;
-type Panel = 'about' | 'contact' | null;
+type Panel = 'qa' | null;
 const prefersReducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 function useReducedMotion() {
@@ -84,7 +84,7 @@ function ProjectMedia({ project, asset, preview, detail, reduced }: {
 function useDialogFocus(element: React.RefObject<HTMLElement | null>, enabled: boolean, onClose: () => void) {
   useEffect(() => {
     if (!enabled) return;
-    const focusable = () => Array.from(element.current?.querySelectorAll<HTMLElement>('button:not([disabled]), a[href], input, video[controls], [tabindex="0"]') || []);
+    const focusable = () => Array.from(element.current?.querySelectorAll<HTMLElement>('button:not([disabled]), summary, a[href], input, video[controls], [tabindex="0"]') || []);
     const timer = requestAnimationFrame(() => focusable()[0]?.focus({ preventScroll: true }));
     const key = (event: KeyboardEvent) => {
       if (event.key === 'Escape' && !document.fullscreenElement) { event.preventDefault(); onClose(); }
@@ -101,7 +101,7 @@ function useDialogFocus(element: React.RefObject<HTMLElement | null>, enabled: b
 export default function App() {
   const reduced = useReducedMotion(), manifest = useVideoManifest();
   const story = useRef<HTMLElement>(null), stage = useRef<HTMLDivElement>(null);
-  const gallery = useRef<HTMLDivElement>(null), rail = useRef<HTMLDivElement>(null);
+  const gallery = useRef<HTMLDivElement>(null), aperture = useRef<HTMLDivElement>(null), rail = useRef<HTMLDivElement>(null);
   const detail = useRef<HTMLElement>(null), expansionHost = useRef<HTMLDivElement>(null), dialogPanel = useRef<HTMLElement>(null);
   const surfaces = useRef(new Map<string, HTMLElement>()), slots = useRef(new Map<string, HTMLDivElement>());
   const selectedRef = useRef<Project | null>(null);
@@ -132,12 +132,31 @@ export default function App() {
   }, [reduced]);
 
   const setOffset = useCallback((value: number) => {
-    if (!rail.current || !gallery.current) return;
-    const overflow = Math.max(0, (rail.current.offsetWidth - gallery.current.clientWidth) / 2);
-    const limit = overflow + Math.max(32, gallery.current.clientWidth * 0.12);
+    if (!rail.current || !aperture.current) return;
+    const limit = Math.max(0, (rail.current.offsetWidth - aperture.current.clientWidth) / 2);
     offset.current = Math.max(-limit, Math.min(limit, value));
     rail.current.style.transform = `translate3d(${offset.current}px,0,0)`;
   }, []);
+
+  // Keep the growing active frame inside the reserved margins on every layout update.
+  useLayoutEffect(() => {
+    const keepVisible = () => {
+      if (selectedRef.current || !rail.current || !aperture.current) return;
+      setOffset(offset.current);
+      if (!hovered || drag.current?.moved) return;
+      const slot = slots.current.get(hovered);
+      if (!slot) return;
+      const frame = slot.getBoundingClientRect(), bounds = aperture.current.getBoundingClientRect();
+      const shift = frame.left < bounds.left ? bounds.left - frame.left : frame.right > bounds.right ? bounds.right - frame.right : 0;
+      if (Math.abs(shift) > 0.01) setOffset(offset.current + shift);
+    };
+    const observer = new ResizeObserver(keepVisible);
+    if (rail.current) observer.observe(rail.current);
+    if (aperture.current) observer.observe(aperture.current);
+    slots.current.forEach(slot => observer.observe(slot));
+    keepVisible();
+    return () => observer.disconnect();
+  }, [hovered, setOffset]);
 
   useEffect(() => {
     const resize = () => {
@@ -200,9 +219,10 @@ export default function App() {
 
   const selectAdjacent = (index: number) => {
     const target = projects[Math.max(0, Math.min(projects.length - 1, index))], slot = slots.current.get(target.id);
-    if (slot && rail.current && gallery.current) {
-      const rect = slot.getBoundingClientRect();
-      setOffset(offset.current + gallery.current.clientWidth / 2 - (rect.left + rect.width / 2));
+    if (slot && rail.current && aperture.current) {
+      const rect = slot.getBoundingClientRect(), bounds = aperture.current.getBoundingClientRect();
+      const shift = rect.left < bounds.left ? bounds.left - rect.left : rect.right > bounds.right ? bounds.right - rect.right : 0;
+      setOffset(offset.current + shift);
       slot.querySelector<HTMLButtonElement>('.frame-hit')?.focus({ preventScroll: true });
     }
   };
@@ -216,8 +236,7 @@ export default function App() {
     <a className="skip-link" href="#gallery" onClick={event => { event.preventDefault(); goToGallery(); }} tabIndex={blocked ? -1 : 0}>작품 갤러리로 바로가기</a>
     <header className="edge-header" inert={blocked}>
       <button className="edge top-left" onClick={() => window.scrollTo({ top: 0, behavior: reduced ? 'instant' : 'smooth' })}>{siteCopy.edges.topLeft}</button>
-      <button className="edge top-center" onClick={goToGallery}>{siteCopy.edges.topCenter}</button>
-      <nav className="edge top-right" aria-label="주 메뉴"><button onClick={() => openPanel('about')}>{siteCopy.edges.topRightAbout}</button><span aria-hidden="true">/</span><button onClick={goToGallery}>{siteCopy.edges.topRightWorks}</button></nav>
+      <nav className="edge top-right" aria-label="주 메뉴"><button onClick={goToGallery}>{siteCopy.edges.topRightWorks}</button></nav>
     </header>
     <main ref={story} className="story" id="home"><div ref={stage} className="stage">
       <section className="intro-copy" aria-label="디자이너 소개" inert={blocked || galleryReady} aria-hidden={galleryReady}><h1>{siteCopy.intro.name}</h1><p>{siteCopy.intro.description}</p></section>
@@ -244,7 +263,7 @@ export default function App() {
         onPointerCancel={() => { drag.current = null; setDragging(false); }}
         onLostPointerCapture={() => { drag.current = null; setDragging(false); }}
         onPointerLeave={() => { if (!selectedRef.current && !drag.current?.moved) setHovered(null); }}>
-        <div className="rail-center"><div className="gallery-rail" ref={rail}>
+        <div className="gallery-aperture" ref={aperture}><div className="rail-center"><div className="gallery-rail" ref={rail}>
           {projects.map((project, index) => <div key={project.id}
             ref={element => { if (element) slots.current.set(project.id, element); else slots.current.delete(project.id); }}
             className={`frame-slot${hovered === project.id ? ' is-hovered' : ''}`}
@@ -263,11 +282,11 @@ export default function App() {
                 }} />
             </article>
           </div>)}
-        </div></div>
+        </div></div></div>
       </div>
     </div></main>
     <footer className="edge-footer" inert={blocked}>
-      <span className="edge bottom-left">{siteCopy.edges.bottomLeft}</span><span className="edge bottom-center">{siteCopy.edges.bottomCenter}</span><button className="edge bottom-right" onClick={() => openPanel('contact')}>{siteCopy.edges.bottomRight}</button>
+      <span className="edge bottom-left">{siteCopy.edges.bottomLeft}</span><button className="edge bottom-right" onClick={() => openPanel('qa')}>{siteCopy.edges.bottomRight}</button>
     </footer>
     <section ref={detail} className={`project-detail${selected ? ' is-open' : ''}${expanded ? ' is-expanded' : ''}${closing ? ' is-closing' : ''}`}
       role={selected ? 'dialog' : undefined} aria-modal={selected ? true : undefined} aria-label={selected ? `${selected.id} ${selected.title}` : undefined} aria-hidden={!selected}>
@@ -279,9 +298,9 @@ export default function App() {
         </section>
       </>}
     </section>
-    {panel && <section ref={dialogPanel} className="text-panel" role="dialog" aria-modal="true" aria-label={panel === 'about' ? '디자이너 소개' : '연락처'}>
-      <header><button className="edge top-left" onClick={closePanel}>{siteCopy.back}</button><span className="edge top-center">( {panel.toUpperCase()} )</span></header>
-      <div className="panel-copy">{panel === 'about' ? <><h2>{siteCopy.about.name}</h2><p>{siteCopy.about.description}</p></> : <><h2>{siteCopy.contact.heading}</h2>{siteCopy.contact.email ? <a className="contact-email" href={`mailto:${siteCopy.contact.email}`}>{siteCopy.contact.email}</a> : <p>{siteCopy.contact.emailLabel}</p>}<div className="contact-links">{siteCopy.contact.instagram && <a href={siteCopy.contact.instagram} target="_blank" rel="noreferrer">INSTAGRAM</a>}{siteCopy.contact.behance && <a href={siteCopy.contact.behance} target="_blank" rel="noreferrer">BEHANCE</a>}</div></>}</div>
+    {panel && <section ref={dialogPanel} className="text-panel" role="dialog" aria-modal="true" aria-label="Q&A">
+      <header><button className="edge top-left" onClick={closePanel}>{siteCopy.back}</button></header>
+      <div className="qa-copy"><h2>{siteCopy.qa.heading}</h2><div className="qa-list">{siteCopy.qa.items.map((item, index) => <details key={index} open={index === 0}><summary><span>Q{index + 1}</span>{item.question}</summary><p>{item.answer}</p></details>)}</div></div>
       <span className="edge bottom-left">{siteCopy.edges.bottomLeft}</span>
     </section>}
   </>;

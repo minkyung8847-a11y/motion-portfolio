@@ -49,9 +49,9 @@ public/videos/
 | 작품명, 카테고리 | `projects`의 `title`, `category` |
 | 설명, 역할, 프로그램, 기여도 | `overview`, `role`, `tools`, `contribution` |
 | 길이, 제작 연도 | `duration`, `year` |
-| 디자이너 이름/자기소개 | `siteCopy.intro`, `siteCopy.about` |
-| 가장자리 6개 위치의 문구 | `siteCopy.edges` |
-| 이메일·Instagram·Behance | `siteCopy.contact` (빈 값이면 링크를 표시하지 않음) |
+| 디자이너 이름/자기소개 | `siteCopy.intro` |
+| 가장자리 4개 위치의 문구 | `siteCopy.edges` |
+| Q&A 질문 3개와 답변 | `siteCopy.qa.items`의 `question`, `answer` |
 | BACK, INFO 문구 | `siteCopy.back`, `siteCopy.info` |
 
 초기 배열은 동일한 임시 값을 사용합니다. 작품마다 다른 값을 넣으려면 다음처럼 배열을 직접 작성하세요. `id`는 영상 파일명과 일치시킵니다.
@@ -70,14 +70,14 @@ export const projects: Project[] = [
 ## 인터랙션
 
 - 첫 화면: 이름과 소개 자리만 표시. 네이티브 세로 스크롤로 소개가 사라지고 갤러리가 등장합니다.
-- INDEX / WORKS: 갤러리로 이동. 왼쪽 위 이름: 인트로로 이동.
+- WORKS: 갤러리로 이동. 왼쪽 위 이름: 인트로로 이동.
 - 7개 16:9 프레임: 가운데 높이를 고정한 가로 한 줄. 작은 화면에서는 좌우로 탐색합니다.
 - 호버/키보드 포커스: 너비·높이가 2배로 확대되고 양옆 프레임은 실제 레이아웃 안에서 이동합니다. 겹치지 않습니다.
 - 마우스 좌우 드래그 / 모바일 가로 스와이프: 이동량에 맞춰 갤러리를 탐색합니다. 드래그와 클릭은 7px 임계값으로 구분합니다.
 - 클릭/Enter: **실제 프레임 DOM과 영상 요소를 유지**하며 현재 위치에서 뷰포트 전체로 연속 확장합니다.
 - INFO: 8개 제작 정보 표시/숨김. BACK 또는 Esc: 현재 갤러리 위치로 축소 복귀합니다.
 - Tab, Shift+Tab, Enter, 좌우 화살표, Home/End 탐색. 상세 화면 포커스 제한·복원.
-- ABOUT / CONTACT: 임시 텍스트 화면. BACK/Esc로 복귀.
+- Q&A: 질문 3개와 접기/펼치기 답변 영역. BACK/Esc로 복귀.
 - 프레임 확대 중 브라우저 크기를 바꿔도 돌아갈 위치를 현재 레이아웃에서 다시 계산합니다.
 
 ## 구조
@@ -99,3 +99,7 @@ public/videos/         추후 01.mp4~07.mp4 및 썸네일 추가
 - 현재 Sites 배포는 소유자 전용 비공개로 유지됩니다.
 
 외부 Google Fonts가 차단되면 시스템 글꼴로 대체됩니다. 대사가 있는 실제 영상을 추가할 경우 자막 `<track>`도 함께 추가하세요.
+
+## 갤러리 여백
+
+갤러리 좌우는 CSS 30mm로 확보합니다. 데스크톱 프레임은 2배 확대된 작품까지 여백 안에 들어오도록 계산하며, 좁은 화면에서는 드래그 및 확대 중 레일 위치를 자동 보정합니다. 가장자리 메뉴는 좌측 상단 DESIGNER SHIN MINKYUNG, 우측 상단 WORKS, 좌측 하단 PORTFOLIO 2026, 우측 하단 Q&A로 구성합니다. 상·하단 중앙에는 문구를 표시하지 않습니다.

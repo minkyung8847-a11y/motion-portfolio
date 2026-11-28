@@ -12,11 +12,17 @@ export const projects: Project[] = Array.from({ length: 7 }, (_, index) => ({
 }));
 export const siteCopy = {
   edges: {
-    topLeft: 'DESIGNER NAME', topCenter: '( INDEX )', topRightAbout: 'ABOUT', topRightWorks: 'WORKS',
-    bottomLeft: 'PORTFOLIO 2026', bottomCenter: 'DRAG TO EXPLORE', bottomRight: 'CONTACT',
+    topLeft: 'DESIGNER SHIN MINKYUNG', topRightWorks: 'WORKS',
+    bottomLeft: 'PORTFOLIO 2026', bottomRight: 'Q&A',
   },
   intro: { name: 'DESIGNER NAME', description: 'INTRODUCTION TEXT' },
-  about: { name: 'DESIGNER NAME', description: 'INTRODUCTION TEXT' },
-  contact: { heading: 'CONTACT', emailLabel: 'EMAIL ADDRESS', email: '', instagram: '', behance: '' },
+  qa: {
+    heading: 'Q&A',
+    items: [
+      { question: '질문 01을 입력해 주세요.', answer: '답변을 입력해 주세요.' },
+      { question: '질문 02를 입력해 주세요.', answer: '답변을 입력해 주세요.' },
+      { question: '질문 03을 입력해 주세요.', answer: '답변을 입력해 주세요.' },
+    ],
+  },
   back: '( BACK )', info: '( INFO )',
 };
