@@ -5,7 +5,7 @@ import { projects, siteCopy, type Project } from './data';
 import './style.css';
 
 gsap.registerPlugin(ScrollTrigger);
-type Asset = { video?: string; thumbnail?: string };
+type Asset = { video?: string; preview?: string; thumbnail?: string };
 type Manifest = Record<string, Asset>;
 type Panel = 'qa' | null;
 const prefersReducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -54,8 +54,11 @@ function ProjectMedia({ project, asset, preview, detail, reduced }: {
   const [videoFailed, setVideoFailed] = useState(false);
   const [imageFailed, setImageFailed] = useState(false);
   const [ready, setReady] = useState(false);
+  const [requested, setRequested] = useState(false);
   const thumbnail = project.thumbnail || asset?.thumbnail;
-  useEffect(() => { setVideoFailed(false); setReady(false); }, [asset?.video]);
+  const source = detail ? asset?.video : (asset?.preview || asset?.video);
+  useEffect(() => { if (preview || detail) setRequested(true); }, [preview, detail]);
+  useEffect(() => { setVideoFailed(false); setReady(false); }, [source]);
   useEffect(() => setImageFailed(false), [thumbnail]);
   useEffect(() => {
     const element = video.current;
@@ -67,11 +70,11 @@ function ProjectMedia({ project, asset, preview, detail, reduced }: {
     };
     sync(); document.addEventListener('visibilitychange', sync);
     return () => { element?.pause(); document.removeEventListener('visibilitychange', sync); };
-  }, [preview, detail, reduced, asset?.video, videoFailed]);
+  }, [preview, detail, reduced, source, videoFailed, requested]);
   return <>
     {thumbnail && !imageFailed && <img className="frame-thumbnail" src={thumbnail} alt="" onError={() => setImageFailed(true)} draggable={false} />}
-    {asset?.video && !videoFailed && <video ref={video} className={`frame-video${ready ? ' media-ready' : ''}`}
-      src={asset.video} poster={!imageFailed ? thumbnail : undefined} preload="metadata" playsInline
+    {source && (requested || preview || detail) && !videoFailed && <video ref={video} className={`frame-video${ready || detail ? ' media-ready' : ''}`}
+      src={source} poster={!imageFailed ? thumbnail : undefined} preload={detail ? 'metadata' : 'none'} playsInline
       muted={!detail} loop={!detail} controls={detail}
       onLoadedMetadata={() => {
         const element = video.current;
@@ -103,6 +106,7 @@ export default function App() {
   const story = useRef<HTMLElement>(null), stage = useRef<HTMLDivElement>(null);
   const gallery = useRef<HTMLDivElement>(null), aperture = useRef<HTMLDivElement>(null), rail = useRef<HTMLDivElement>(null);
   const detail = useRef<HTMLElement>(null), expansionHost = useRef<HTMLDivElement>(null), dialogPanel = useRef<HTMLElement>(null);
+  const information = useRef<HTMLElement>(null);
   const surfaces = useRef(new Map<string, HTMLElement>()), slots = useRef(new Map<string, HTMLDivElement>());
   const selectedRef = useRef<Project | null>(null);
   const expansion = useRef<{ element: HTMLElement; parent: HTMLElement } | null>(null);
@@ -113,6 +117,15 @@ export default function App() {
   const [selected, setSelected] = useState<Project | null>(null), [expanded, setExpanded] = useState(false);
   const [closing, setClosing] = useState(false), [infoOpen, setInfoOpen] = useState(true);
   const [panel, setPanel] = useState<Panel>(null), [dragging, setDragging] = useState(false);
+
+  // Keep native video controls above the information area, including long Korean copy.
+  useLayoutEffect(() => {
+    const update = () => detail.current?.style.setProperty('--info-height', `${infoOpen && expanded ? information.current?.getBoundingClientRect().height || 0 : 0}px`);
+    const observer = new ResizeObserver(update);
+    if (information.current) observer.observe(information.current);
+    update();
+    return () => observer.disconnect();
+  }, [selected, expanded, infoOpen]);
 
   useLayoutEffect(() => {
     const scope = gsap.context(() => {
@@ -293,7 +306,7 @@ export default function App() {
       <div className="expansion-host" ref={expansionHost} />
       {selected && <>
         <div className="detail-chrome"><button className="edge top-left" onClick={closeProject}>{siteCopy.back}</button><span className="edge top-center">( {selected.id} )</span><button className="edge top-right" onClick={() => setInfoOpen(value => !value)} aria-expanded={infoOpen} aria-controls="project-information">{siteCopy.info}</button></div>
-        <section id="project-information" className={`project-information${infoOpen ? ' info-visible' : ''}`} inert={!infoOpen || !expanded} aria-hidden={!infoOpen || !expanded}>
+        <section ref={information} id="project-information" className={`project-information${infoOpen ? ' info-visible' : ''}`} inert={!infoOpen || !expanded} aria-hidden={!infoOpen || !expanded}>
           <dl>{metaFields.map(([label, field]) => <div key={field}><dt>{label}</dt><dd>{selected[field]}</dd></div>)}</dl>
         </section>
       </>}

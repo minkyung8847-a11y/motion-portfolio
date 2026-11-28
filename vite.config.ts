@@ -7,8 +7,9 @@ function videoManifest(): Plugin {
   const scan = () => Object.fromEntries(Array.from({ length: 7 }, (_, index) => {
     const id = String(index + 1).padStart(2, '0');
     const video = existsSync(resolve('public/videos', `${id}.mp4`)) ? `/videos/${id}.mp4` : undefined;
+    const preview = existsSync(resolve('public/videos', `${id}.preview.mp4`)) ? `/videos/${id}.preview.mp4` : undefined;
     const thumbnailFile = ['webp', 'jpg', 'png'].map(ext => `${id}.${ext}`).find(file => existsSync(resolve('public/videos', file)));
-    return [id, { ...(video && { video }), ...(thumbnailFile && { thumbnail: `/videos/${thumbnailFile}` }) }];
+    return [id, { ...(video && { video }), ...(preview && { preview }), ...(thumbnailFile && { thumbnail: `/videos/${thumbnailFile}` }) }];
   }));
   return {
     name: 'portfolio-video-manifest',
