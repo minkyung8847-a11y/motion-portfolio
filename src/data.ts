@@ -82,5 +82,5 @@ export interface Reference {
 }
 // Add public/references/01.mp4 or a youtubeUrl below. Empty entries stay empty.
 export const references: Reference[] = [
-  { id: '01', label: 'REFERENCE 01', title: 'Refreshed', creator: 'OpenAI ChatGPT', reason: '깔끔한 레이아웃과 어울리는 효과음의 조화가 오래 기억에 남게 하였습니다', videoSrc: '', youtubeUrl: '' },
+  { id: '01', label: 'REFERENCE 01', title: 'Refreshed', creator: 'OpenAI ChatGPT', reason: '도형, 레이아웃, 폰트만으로 구성된 절제된 화면 위에 독특한 효과음이 더해져 시선을 자연스럽게 집중시킵니다. 군더더기 없이 깔끔하고 매끄럽게 이어지는 흐름이 오랫동안 기억에 남으며, 제가 가장 추구하는 영상 스타일입니다.', videoSrc: '', youtubeUrl: '' },
 ];

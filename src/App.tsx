@@ -317,8 +317,10 @@ export default function App() {
       </div>
     </section>
     <section id="reference" className="reference-section" aria-labelledby="reference-heading">
-      <h2 id="reference-heading" className="section-heading editorial-reveal">REFERENCE</h2>
-      <div className="reference-grid">{references.map(reference => <ReferenceFilm key={reference.id} reference={reference} asset={manifest[`reference-${reference.id}`]} disabled={blocked} />)}</div>
+      <div className="editorial-width">
+        <h2 id="reference-heading" className="section-heading editorial-reveal">REFERENCE</h2>
+        <div className="reference-grid">{references.map(reference => <ReferenceFilm key={reference.id} reference={reference} asset={manifest[`reference-${reference.id}`]} disabled={blocked} />)}</div>
+      </div>
     </section>
     <section id="contact" className="contact-section" aria-labelledby="contact-heading">
       <div className="contact-copy editorial-reveal"><h2 id="contact-heading">{siteCopy.contact.heading}</h2>
