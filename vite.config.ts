@@ -30,4 +30,4 @@ function videoManifest(): Plugin {
     generateBundle() { this.emitFile({ type: 'asset', fileName: 'video-manifest.json', source: JSON.stringify(scan()) }); },
   };
 }
-export default defineConfig({ plugins: [react(), videoManifest()], build: { chunkSizeWarningLimit: 700 } });
+export default defineConfig({ base: '/motion-portfolio/', plugins: [react(), videoManifest()], build: { chunkSizeWarningLimit: 700 } });
